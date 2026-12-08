@@ -9,3 +9,5 @@ class Settings(BaseSettings):
     model_api_key: SecretStr = SecretStr("")
 
     web_search_model: str = ""
+
+    search_provider: str = "independent"

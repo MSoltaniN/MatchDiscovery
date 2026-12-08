@@ -1,0 +1,2 @@
+# Independent search
+Default provider: independent (DDGS DuckDuckGo backend). Gemini plans up to three community queries, with a basic fallback if unavailable. Search returns unverified source titles and links, not individual matches. Google grounding remains opt-in via MATCH_SEARCH_PROVIDER=google. Install updated backend requirements and restart once. No search API key required for DDGS; availability and rate limits are not guaranteed. Semantic ranking and live integration verification remain pending.

@@ -115,6 +115,19 @@ def export():
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": "attachment; filename=matchdiscovery.xlsx"})
 
 from .web_search import search_web, save_web_hits
+from .independent_search import independent_search
+
+async def configured_search(topic):
+    settings = Settings()
+    if settings.search_provider == "google":
+        return await search_web(settings, topic)
+    if settings.search_provider != "independent":
+        raise HTTPException(400, "Unknown search provider")
+    try:
+        return await independent_search(settings, topic)
+    except RuntimeError as exc:
+        raise HTTPException(502, str(exc)) from None
+
 from pydantic import Field
 
 class WebSearchRequest(BaseModel):
@@ -123,7 +136,7 @@ class WebSearchRequest(BaseModel):
 @app.post("/api/discover/web")
 async def discover_web(request: WebSearchRequest):
     try:
-        hits = await search_web(Settings(), request.topic)
+        hits = await configured_search(request.topic)
     except ValueError:
         raise HTTPException(400, "Configure Google search model and key")
     except httpx.HTTPStatusError as exc:
@@ -160,7 +173,7 @@ async def discover_profile():
     if not profile.goal.strip():
         raise HTTPException(400, "Save a search profile first")
     try:
-        hits = await search_web(Settings(), community_topic(profile))
+        hits = await configured_search(community_topic(profile))
     except ValueError:
         raise HTTPException(400, "Configure Google search model and key")
     except httpx.HTTPStatusError as exc:
