@@ -126,8 +126,18 @@ async def discover_web(request: WebSearchRequest):
         hits = await search_web(Settings(), request.topic)
     except ValueError:
         raise HTTPException(400, "Configure Google search model and key")
-    except httpx.HTTPError:
-        raise HTTPException(502, "Google search request failed; check model support and quota")
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        hints = {400: "Invalid request or unsupported Google Search tool", 401: "Authentication failed", 403: "Permission or region restriction", 404: "Model not found", 429: "Quota or rate limit exceeded"}
+        try:
+            provider_status = exc.response.json().get("error", {}).get("status", "")
+        except (ValueError, AttributeError):
+            provider_status = ""
+        if provider_status not in {"INVALID_ARGUMENT", "FAILED_PRECONDITION", "PERMISSION_DENIED", "UNAUTHENTICATED", "NOT_FOUND", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL"}:
+            provider_status = ""
+        raise HTTPException(502, f"Google HTTP {code}: {hints.get(code, 'Provider error')} {provider_status}") from None
+    except httpx.RequestError as exc:
+        raise HTTPException(502, f"Google network error: {type(exc).__name__}") from None
     with Session() as session:
         return {"added": save_web_hits(session, hits), "found": len(hits)}
 
@@ -153,8 +163,18 @@ async def discover_profile():
         hits = await search_web(Settings(), community_topic(profile))
     except ValueError:
         raise HTTPException(400, "Configure Google search model and key")
-    except httpx.HTTPError:
-        raise HTTPException(502, "Google search request failed; check model support and quota")
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        hints = {400: "Invalid request or unsupported Google Search tool", 401: "Authentication failed", 403: "Permission or region restriction", 404: "Model not found", 429: "Quota or rate limit exceeded"}
+        try:
+            provider_status = exc.response.json().get("error", {}).get("status", "")
+        except (ValueError, AttributeError):
+            provider_status = ""
+        if provider_status not in {"INVALID_ARGUMENT", "FAILED_PRECONDITION", "PERMISSION_DENIED", "UNAUTHENTICATED", "NOT_FOUND", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL"}:
+            provider_status = ""
+        raise HTTPException(502, f"Google HTTP {code}: {hints.get(code, 'Provider error')} {provider_status}") from None
+    except httpx.RequestError as exc:
+        raise HTTPException(502, f"Google network error: {type(exc).__name__}") from None
     with Session() as session:
         return {"added": save_web_hits(session, hits), "found": len(hits)}
 
