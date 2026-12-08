@@ -1,0 +1,22 @@
+name: Google API smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/check_google.py
+      - .github/workflows/google-smoke.yml
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'httpx>=0.27,<1'
+      - run: python scripts/check_google.py
+        env:
+          MATCH_MODEL_API_KEY: ${{ secrets.MATCH_MODEL_API_KEY }}
+          MATCH_MODEL_NAME: ${{ vars.MATCH_MODEL_NAME }}
