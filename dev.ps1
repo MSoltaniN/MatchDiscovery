@@ -8,12 +8,9 @@ foreach ($port in @(8000, 5173)) {
 }
 if (!(Test-Path ".venv/Scripts/python.exe")) { python -m venv .venv; Check-Exit }
 $python = Join-Path $PSScriptRoot ".venv/Scripts/python.exe"
-& $python -m pip install -r backend/requirements.txt
-Check-Exit
+& (Join-Path $PSScriptRoot "scripts/sync-dependencies.ps1") -Python $python
 & $python -m alembic upgrade head
 Check-Exit
-Push-Location frontend
-try { npm.cmd install; Check-Exit } finally { Pop-Location }
 $backend = Start-Process -FilePath $python -ArgumentList @("-m","uvicorn","backend.app.main:app","--host","127.0.0.1","--port","8000","--reload","--reload-dir","backend") -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
 try {
     Write-Host "Development dashboard: http://127.0.0.1:5173"
