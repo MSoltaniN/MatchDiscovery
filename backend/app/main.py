@@ -57,3 +57,27 @@ async def discover(request: CommunityFeedRequest):
         return {"added": count}
     except (httpx.HTTPError, ET.ParseError):
         raise HTTPException(502, "Unable to read RSS feed")
+
+from .analysis import analyze_community
+from .models import DiscoveryResult
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+class AnalysisRequest(BaseModel):
+    topic: str
+
+@app.post("/api/results/{result_id}/analysis")
+async def analyze(result_id: int, request: AnalysisRequest):
+    with Session() as session:
+        result = session.get(DiscoveryResult, result_id)
+        if not result or result.kind != "community":
+            raise HTTPException(404, "Community not found")
+        title = result.evidence
+    try:
+        return await analyze_community(ModelGateway(Settings()), title, request.topic)
+    except (ValueError, httpx.HTTPError, KeyError, IndexError, TypeError):
+        raise HTTPException(502, "Model analysis failed or returned invalid data")
+
+ui = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if ui.is_dir():
+    app.mount("/", StaticFiles(directory=ui, html=True), name="dashboard")
