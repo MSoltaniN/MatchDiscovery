@@ -131,6 +131,33 @@ async def discover_web(request: WebSearchRequest):
     with Session() as session:
         return {"added": save_web_hits(session, hits), "found": len(hits)}
 
+from .profile import SearchProfile, load_profile, save_profile, community_topic
+
+profile_path = Path("data/search-profile.json")
+
+@app.get("/api/profile")
+def get_profile():
+    return load_profile(profile_path)
+
+@app.post("/api/profile")
+def put_profile(profile: SearchProfile):
+    save_profile(profile_path, profile)
+    return profile
+
+@app.post("/api/discover/profile")
+async def discover_profile():
+    profile = load_profile(profile_path)
+    if not profile.goal.strip():
+        raise HTTPException(400, "Save a search profile first")
+    try:
+        hits = await search_web(Settings(), community_topic(profile))
+    except ValueError:
+        raise HTTPException(400, "Configure Google search model and key")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Google search request failed; check model support and quota")
+    with Session() as session:
+        return {"added": save_web_hits(session, hits), "found": len(hits)}
+
 ui = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if ui.is_dir():
     app.mount("/", StaticFiles(directory=ui, html=True), name="dashboard")

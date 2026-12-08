@@ -1,0 +1,2 @@
+# Search profile
+The dashboard saves an editable profile in local data/search-profile.json (ignored by Git). No personal defaults are committed. Profile search sends goal, community topics, language and region to Google grounding; age is stored locally for future opt-in introductions and not sent for community discovery. Manual search remains optional. One grounded request per run; multi-query planning and semantic ranking remain future work.
