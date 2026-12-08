@@ -114,6 +114,23 @@ def export():
         data = export_results(session.scalars(select(DiscoveryResult).order_by(DiscoveryResult.id)))
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": "attachment; filename=matchdiscovery.xlsx"})
 
+from .web_search import search_web, save_web_hits
+from pydantic import Field
+
+class WebSearchRequest(BaseModel):
+    topic: str = Field(min_length=3, max_length=500)
+
+@app.post("/api/discover/web")
+async def discover_web(request: WebSearchRequest):
+    try:
+        hits = await search_web(Settings(), request.topic)
+    except ValueError:
+        raise HTTPException(400, "Configure Google search model and key")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Google search request failed; check model support and quota")
+    with Session() as session:
+        return {"added": save_web_hits(session, hits), "found": len(hits)}
+
 ui = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if ui.is_dir():
     app.mount("/", StaticFiles(directory=ui, html=True), name="dashboard")

@@ -7,3 +7,5 @@ class Settings(BaseSettings):
     model_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     model_name: str = ""
     model_api_key: SecretStr = SecretStr("")
+
+    web_search_model: str = ""
