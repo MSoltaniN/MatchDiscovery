@@ -3,10 +3,12 @@ from fastapi import FastAPI, Query
 from .database import Base, engine, Session
 from .results import list_results
 from .config import Settings
+from .model_gateway import ModelGateway
+from fastapi import HTTPException
+import httpx
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
     yield
 
 app = FastAPI(title="MatchDiscovery", lifespan=lifespan)
@@ -25,3 +27,13 @@ def model_settings():
 def results(limit: int = Query(100, ge=1, le=500)):
     with Session() as session:
         return list_results(session, limit)
+
+@app.post("/api/model/test")
+async def test_model():
+    try:
+        await ModelGateway(Settings()).complete([{"role": "user", "content": "Reply OK"}])
+        return {"status": "ok"}
+    except ValueError:
+        raise HTTPException(400, "Model configuration is incomplete")
+    except (httpx.HTTPError, KeyError, IndexError, TypeError):
+        raise HTTPException(502, "Model provider request failed")

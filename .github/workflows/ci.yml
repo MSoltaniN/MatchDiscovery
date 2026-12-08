@@ -9,4 +9,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r backend/requirements.txt
+      - run: python -m alembic upgrade head
       - run: python -m pytest backend/tests
