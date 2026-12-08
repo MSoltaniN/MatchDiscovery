@@ -78,6 +78,42 @@ async def analyze(result_id: int, request: AnalysisRequest):
     except (ValueError, httpx.HTTPError, KeyError, IndexError, TypeError):
         raise HTTPException(502, "Model analysis failed or returned invalid data")
 
+from typing import Literal
+from fastapi.responses import Response
+from sqlalchemy import select
+from .export import export_results
+
+class ReviewRequest(BaseModel):
+    review_status: Literal["new", "reviewed", "saved", "archived"]
+    note: str = ""
+
+@app.post("/api/results/{result_id}/review")
+def review(result_id: int, request: ReviewRequest):
+    with Session() as session:
+        result = session.get(DiscoveryResult, result_id)
+        if not result:
+            raise HTTPException(404, "Result not found")
+        result.review_status = request.review_status
+        result.note = request.note
+        session.commit()
+    return {"status": "ok"}
+
+@app.delete("/api/results/{result_id}")
+def delete_result(result_id: int):
+    with Session() as session:
+        result = session.get(DiscoveryResult, result_id)
+        if not result:
+            raise HTTPException(404, "Result not found")
+        session.delete(result)
+        session.commit()
+    return {"status": "ok"}
+
+@app.get("/api/export.xlsx")
+def export():
+    with Session() as session:
+        data = export_results(session.scalars(select(DiscoveryResult).order_by(DiscoveryResult.id)))
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": "attachment; filename=matchdiscovery.xlsx"})
+
 ui = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if ui.is_dir():
     app.mount("/", StaticFiles(directory=ui, html=True), name="dashboard")

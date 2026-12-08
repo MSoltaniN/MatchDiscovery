@@ -16,3 +16,6 @@ Never commit personal data or API credentials. Only authorized sources and expli
 
 Configure MATCH_MODEL_NAME and MATCH_MODEL_API_KEY in a local .env file. POST /api/model/test checks the configured provider using a synthetic prompt only.
 For an existing development database created before Alembic, back it up and verify its schema before stamping revision 0001.
+
+## Windows dashboard
+Install Python 3.11+ and Node 22, copy .env.example to .env and configure your own local key and model name. Run `powershell -ExecutionPolicy Bypass -File start.ps1` from the repository, then open http://127.0.0.1:8000. The dashboard supports RSS discovery, title analysis, review notes, deletion and Excel export. GitHub Secrets are not available to local runs.
